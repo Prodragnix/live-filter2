@@ -1,0 +1,85 @@
+import cv2
+red_adjust=0
+blue_adjust=0
+green_adjust=0
+sobel=False
+canny=False
+total=0
+def apply(frame,red_adjust, green_adjust, blue_adjust):
+    frame[:, :, 2]=cv2.add(frame[:, :, 2],red_adjust)
+    frame[:, :, 1]=cv2.add(frame[: ,:, 1],green_adjust)
+    frame[:, :, 0]=cv2.add(frame[:, :, 0],blue_adjust)
+
+    return frame
+print('SYSTEM:Press the following keys do their action')
+print(' t ---> Increase Red Tint')
+print(' e ---> Decrease Red Tint')
+print(' h ---> Increase Green Tint')
+print(' f ---> Decrease Green Tint')
+print(' n ---> Increase Blue Tint')
+print(' v ---> Decrease Blue Tint')
+print(' o ---> Original (no filter)')
+print(' s ---> Switch between modes : Tint, Sobel, Canny')
+print(' c ---> Capture')
+print(' q ---> Quit')
+cap=cv2.VideoCapture(0)
+if not cap.isOpened():
+    print('SYSTEM:ERROR! Could not find CAMERA...')
+    exit()
+while True:
+    ret,frame = cap.read()
+    if not ret:
+        print('SYSTEM:ERROR! Failed to capture image...')
+        break
+    filtered_frame = apply(frame.copy(),red_adjust, green_adjust,blue_adjust)
+    if sobel:
+        grayimage = cv2.cvtColor(filtered_frame, cv2.COLOR_BGR2GRAY)
+        sobelx = cv2.Sobel(grayimage, cv2.CV_64F, 1, 0, ksize=3)
+        sobely = cv2.Sobel(grayimage, cv2.CV_64F, 0, 1, ksize=3)
+        combined_sobel = cv2.bitwise_or(sobelx.astype('uint8'), sobely.astype('uint8'))
+        filtered_frame = cv2.cvtColor(combined_sobel, cv2.COLOR_GRAY2BGR)
+    if canny:
+        grayimage=cv2.cvtColor(filtered_frame,cv2.COLOR_BGR2GRAY)
+        edges=cv2.Canny(grayimage,lowkernel,highkernel)
+        filtered_frame=cv2.cvtColor(edges,cv2.COLOR_GRAY2BGR)
+
+    cv2.imshow('Live Filter - Press q to Quit', filtered_frame)
+    key=cv2.waitKey(1)&0xFF
+    if key==ord('t'):
+        red_adjust+=10
+    elif key==ord('e'):
+        red_adjust-=10
+    elif key==ord('h'):
+        green_adjust+=10
+    elif key==ord('f'):
+        green_adjust-=10
+    elif key==ord('n'):
+        blue_adjust+=10
+    elif key==ord('v'):
+        blue_adjust-=10
+    elif key==ord('s'):
+        if total==0:
+            canny=False
+            sobel=False
+            total+=1
+        elif total==1:
+            sobel=True
+            canny=False
+            total+=1
+        else:
+            lowkernel=int(input('SYSTEM:Enter the lower kernel:\nUSER:'))
+            highkernel=int(input('SYSTEM:Enter the higher kernel:\nUSER:'))
+            sobel=False
+            canny=True
+            total=0
+    elif key==ord('o'):
+        sobel=False
+        red_adjust = green_adjust = blue_adjust = 0
+    elif key==ord('c'):
+        file=input('SYSTEM:Enter file name WITHOUT EXTENSION\nUSER:')
+        print(f'SYSTEM:Image saved as {file}.jpg')
+        cv2.imwrite(f'{file}.jpg',filtered_frame) 
+    elif key==ord('q'):
+        break
+cap.release()
+cv2.destroyAllWindows
